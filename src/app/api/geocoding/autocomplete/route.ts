@@ -1,11 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server'
 import type { AddressSuggestion } from '@/components/LocationSearchSuggestion/LocationSearchSuggestion'
-import { buildoutApi, filterProperties, type PropertyFilters } from '@/utils/buildout-api'
-import { addressToSlug } from '@/utils/address-slug'
+import { buildoutApi, filterProperties, type BuildoutProperty, type PropertyFilters } from '@/utils/buildout-api'
+
+const MAX_ADDRESSES = 5
+
+/** Same wording as the For Sale / For Lease badges on property cards */
+function listingTypeLabel(property: BuildoutProperty): string | undefined {
+  const forSale = property.sale && property.sale_listing_published
+  const forLease = property.lease && property.lease_listing_published
+  if (forSale && forLease) return 'For Sale or Lease'
+  if (forSale) return 'For Sale'
+  if (forLease) return 'For Lease'
+  return undefined
+}
 
 /**
  * Address autocomplete API endpoint
- * Uses Buildout API to search properties and extract unique addresses
+ * Uses Buildout API to search properties and suggest up to 5 addresses. An address with
+ * several listings (e.g. separate sale and lease listings) gets one suggestion per listing,
+ * labeled so they can be told apart, each linking to its own property page.
  */
 export async function GET(request: NextRequest) {
   try {
@@ -30,50 +43,51 @@ export async function GET(request: NextRequest) {
     }
     const filteredProperties = filterProperties(allPropertiesResponse.properties, filters)
 
-    // Extract unique addresses from filtered properties
-    const addressMap = new Map<string, AddressSuggestion>()
+    // Group listings by full address, keeping the first MAX_ADDRESSES addresses found
+    const listingsByAddress = new Map<string, BuildoutProperty[]>()
 
     for (const property of filteredProperties.slice(0, 50)) {
-      // Build full address
-      const addressParts = [
-        property.address,
-        property.city,
-        property.state,
-        property.zip,
-      ].filter(Boolean)
+      if (!property.address) continue
 
-      if (addressParts.length === 0) continue
-
-      const fullAddress = addressParts.join(', ')
-      const mainText = property.address || ''
-      const secondaryText = [property.city, property.state, property.zip]
+      const fullAddress = [property.address, property.city, property.state, property.zip]
         .filter(Boolean)
         .join(', ')
 
-      // Use full address as key to avoid duplicates
-      if (!addressMap.has(fullAddress) && mainText) {
-        // Generate property slug from the property address
-        const propertyAddress = property.address || property.name || ''
-        const propertySlug = propertyAddress ? addressToSlug(propertyAddress) : undefined
-        
-        addressMap.set(fullAddress, {
-          id: `buildout-${property.id}`,
-          mainText: mainText,
-          secondaryText: secondaryText || 'USA',
-          fullAddress: fullAddress,
-          propertySlug: propertySlug,
-        })
+      const listings = listingsByAddress.get(fullAddress)
+      if (listings) {
+        listings.push(property)
+      } else if (listingsByAddress.size < MAX_ADDRESSES) {
+        listingsByAddress.set(fullAddress, [property])
       }
-
-      // Limit to 5 suggestions
-      if (addressMap.size >= 5) break
     }
 
-    const suggestions = Array.from(addressMap.values())
+    // One suggestion per listing, so every listing at a shared address is reachable
+    const suggestions: AddressSuggestion[] = []
+
+    for (const [fullAddress, listings] of listingsByAddress) {
+      for (const property of listings) {
+        const secondaryText = [property.city, property.state, property.zip]
+          .filter(Boolean)
+          .join(', ')
+
+        suggestions.push({
+          id: `buildout-${property.id}`,
+          mainText: property.address,
+          secondaryText: secondaryText || 'USA',
+          fullAddress,
+          propertySlug: property.slug,
+          // Only needed to tell apart several listings at the same address
+          ...(listings.length > 1 && {
+            listingType: listingTypeLabel(property),
+            listingName: property.name?.trim() || undefined,
+          }),
+        })
+      }
+    }
 
     return NextResponse.json({
       success: true,
-      suggestions: suggestions.slice(0, 5),
+      suggestions,
     })
   } catch (error) {
     console.error('Error in autocomplete API:', error)

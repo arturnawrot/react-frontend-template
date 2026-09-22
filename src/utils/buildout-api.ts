@@ -5,6 +5,7 @@
 
 import { revalidateTag, revalidatePath } from 'next/cache'
 import { getRedisClient, CACHE_KEYS } from './redis'
+import { buildPropertySlugs, propertySlugAliases } from './address-slug'
 
 const BUILDOUT_API_BASE = 'https://buildout.com/api/v1'
 const BUILDOUT_API_KEY = process.env.BUILDOUT_API_KEY
@@ -276,6 +277,8 @@ export interface BuildoutProperty {
   sewer: boolean | null
   signal_intersection: boolean | null
   site_description: string
+  /** Unique /property/[slug] URL slug. Computed by getAllProperties, not returned by Buildout. */
+  slug?: string
   soil_type: string
   sprinkler_description: string
   sprinklers: boolean | null
@@ -376,6 +379,7 @@ export interface LightweightProperty {
   created_at?: string
   broker_id?: number
   broker_ids?: number[]
+  slug?: string
 }
 
 export function toLightweightProperty(property: BuildoutProperty): LightweightProperty {
@@ -404,6 +408,7 @@ export function toLightweightProperty(property: BuildoutProperty): LightweightPr
     created_at: property.created_at,
     broker_id: property.broker_id,
     broker_ids: property.broker_ids,
+    slug: property.slug,
   }
 }
 
@@ -455,6 +460,40 @@ export function getDealStatusLabel(statusId: number): string {
     default:
       return 'Unknown'
   }
+}
+
+/**
+ * Finds the property for a /property/[slug] URL.
+ *
+ * Matches the property's current slug first. Otherwise falls back to its aliases (plain
+ * address, "-for-sale"/"-for-lease", "-{id}"), so e.g. the plain address URL of a building
+ * with separate sale and lease listings resolves to one of them: active first, then
+ * published, then the newest listing. The caller should redirect when the matched
+ * property's slug differs from the requested one.
+ */
+export function findPropertyBySlug(
+  properties: BuildoutProperty[],
+  slug: string
+): BuildoutProperty | undefined {
+  const exact = properties.find(p => p.slug === slug)
+  if (exact) return exact
+
+  const isPublished = (p: BuildoutProperty) =>
+    Boolean((p.sale && p.sale_listing_published) || (p.lease && p.lease_listing_published))
+  const rank = (p: BuildoutProperty) => [
+    isPropertyActive(p) ? 1 : 0,
+    isPublished(p) ? 1 : 0,
+    Date.parse(p.created_at) || 0,
+  ]
+
+  return properties
+    .filter(p => propertySlugAliases(p).includes(slug))
+    .sort((a, b) => {
+      const ra = rank(a)
+      const rb = rank(b)
+      const i = ra.findIndex((v, idx) => v !== rb[idx])
+      return i === -1 ? 0 : rb[i] - ra[i]
+    })[0]
 }
 
 export type SortBy = 'newest' | 'oldest' | 'largest' | 'smallest' | 'most_expensive' | 'least_expensive'
@@ -924,6 +963,18 @@ export async function getNearestProperties(
   return result
 }
 
+/**
+ * Attaches a unique `slug` to every property. Slugs depend on the whole list (records that
+ * share an address get suffixes), so they are computed here rather than per property.
+ */
+function withPropertySlugs(data: ListPropertiesResponse): ListPropertiesResponse {
+  const slugs = buildPropertySlugs(data.properties)
+  for (const property of data.properties) {
+    property.slug = slugs.get(property.id)
+  }
+  return data
+}
+
 // ----------------------------------------------------------------------
 // API Client
 // ----------------------------------------------------------------------
@@ -990,15 +1041,15 @@ class BuildoutApiClient {
   ): Promise<ListPropertiesResponse> {
     if (!options?.skipCache) {
       const cached = await getFromRedisCache<ListPropertiesResponse>(CACHE_KEYS.PROPERTIES)
-      if (cached) return cached
+      if (cached) return withPropertySlugs(cached)
     }
 
     const data = await this.fetchAllFromEndpoint<ListPropertiesResponse>('/properties.json', 'properties', { proposal: 'all' })
-    
+
     // Save to Redis cache
     await setRedisCache(CACHE_KEYS.PROPERTIES, data)
-    
-    return data
+
+    return withPropertySlugs(data)
   }
 
   /**

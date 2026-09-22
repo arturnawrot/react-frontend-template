@@ -1,13 +1,12 @@
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import React from 'react'
 import type { Metadata } from 'next'
 import PropertyDetails from '@/components/PropertyDetails/PropertyDetails'
 import Footer from '@/components/Footer/Footer'
 import DarkNavbar from '@/components/Navbar/DarkNavbar'
 import FeaturedProperties from '@/components/FeaturedProperties/FeaturedProperties'
-import { buildoutApi, getNearestProperties, isPropertyActive, getDealStatusLabel } from '@/utils/buildout-api'
-import type { BuildoutProperty, BuildoutBroker, BuildoutLeaseSpace } from '@/utils/buildout-api'
-import { addressToSlug } from '@/utils/address-slug'
+import { buildoutApi, getNearestProperties, isPropertyActive, getDealStatusLabel, findPropertyBySlug } from '@/utils/buildout-api'
+import type { BuildoutBroker, BuildoutLeaseSpace } from '@/utils/buildout-api'
 import { getSeoMetadata } from '@/utils/getSeoMetadata'
 import { transformPropertyToCard } from '@/utils/property-transform'
 import { getPropertyTypeLabel } from '@/utils/property-types'
@@ -27,10 +26,7 @@ export async function generateMetadata({ params }: PropertyPageProps): Promise<M
   const { address: addressSlug } = await params
 
   const allProperties = await buildoutApi.getAllProperties()
-  const property = allProperties.properties.find((p: BuildoutProperty) => {
-    const propertyAddress = p.address || p.name || ''
-    return addressToSlug(propertyAddress) === addressSlug
-  })
+  const property = findPropertyBySlug(allProperties.properties, addressSlug)
 
   if (!property) {
     return { title: 'Property Not Found' }
@@ -80,19 +76,18 @@ export async function generateMetadata({ params }: PropertyPageProps): Promise<M
 export default async function PropertyPage({ params }: PropertyPageProps) {
   const { address: addressSlug } = await params
 
-  // Find property by matching address slug
-  // We need to search all properties and find the one with matching address slug
+  // Slugs are unique per listing; several listings can share one address (see buildPropertySlugs)
   const allProperties = await buildoutApi.getAllProperties()
-  
-  // Find property where address slug matches
-  const property = allProperties.properties.find((p: BuildoutProperty) => {
-    const propertyAddress = p.address || p.name || ''
-    const propertySlug = addressToSlug(propertyAddress)
-    return propertySlug === addressSlug
-  })
+  const property = findPropertyBySlug(allProperties.properties, addressSlug)
 
   if (!property) {
     notFound()
+  }
+
+  // Alias URLs (e.g. the plain address of a building with separate sale and lease
+  // listings) go to the matched listing's own URL
+  if (property.slug && property.slug !== addressSlug) {
+    redirect(`/property/${property.slug}`)
   }
 
   // Get brokers for this property

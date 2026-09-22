@@ -15,6 +15,7 @@ interface PropertyCardProps {
     image: string
     name?: string | null
     address: string
+    slug?: string
     cityStateZip: string
     price: string
     sqft: string
@@ -114,7 +115,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, variant = 'vertic
         {/* Group 1: Title + Address */}
         <div className="flex-shrink-0 min-w-0">
           <Link
-            href={`/property/${addressToSlug(property.address)}`}
+            href={`/property/${property.slug || addressToSlug(property.address)}`}
             className={`${styles.title} hover:text-stone-700 transition-colors truncate block min-w-0`}
             title={property.name || property.address}
           >

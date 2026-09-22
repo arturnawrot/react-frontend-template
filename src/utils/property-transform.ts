@@ -1,10 +1,13 @@
 import type { BuildoutProperty, LightweightProperty } from './buildout-api'
 import { getPropertyTypeLabel } from './property-types'
+import { propertyBaseSlug } from './address-slug'
 
 export interface PropertyCardData {
   id: number
   name?: string | null
   address: string
+  /** /property/[slug] URL slug */
+  slug: string
   cityStateZip: string
   price: string
   sqft: string
@@ -43,6 +46,7 @@ interface PropertyLike {
   broker_ids?: number[] | null
   latitude: number
   longitude: number
+  slug?: string | null
 }
 
 /**
@@ -113,6 +117,8 @@ export function transformPropertyToCard(
     id: prop.id,
     name: prop.name || null,
     address,
+    // Fall back to the address slug, which the property page redirects to the right listing
+    slug: prop.slug || propertyBaseSlug(prop),
     cityStateZip,
     price,
     sqft,

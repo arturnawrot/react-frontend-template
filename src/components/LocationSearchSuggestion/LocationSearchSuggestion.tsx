@@ -9,7 +9,9 @@ export interface AddressSuggestion {
   secondaryText: string // City, state, country (e.g., "Jacksonville, FL, USA")
   fullAddress: string // Complete address
   placeId?: string // Google Places ID if available
-  propertySlug?: string // Property address slug for direct navigation
+  propertySlug?: string // Property page slug (unique per listing) for direct navigation
+  listingType?: string // "For Sale" / "For Lease", set when several listings share this address
+  listingName?: string // Listing title, set when several listings share this address
 }
 
 interface LocationSearchSuggestionProps {
@@ -279,7 +281,17 @@ export default function LocationSearchSuggestion({
                           <span className="font-semibold">{streetNumber} </span>
                         )}
                         <span>{streetName}</span>
+                        {suggestion.listingType && (
+                          <span className="ml-2 inline-block align-middle rounded bg-stone-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-stone-600">
+                            {suggestion.listingType}
+                          </span>
+                        )}
                       </div>
+                      {suggestion.listingName && (
+                        <div className="text-stone-700 text-xs mt-0.5 truncate">
+                          {suggestion.listingName}
+                        </div>
+                      )}
                       <div className="text-stone-500 text-xs mt-0.5">
                         {suggestion.secondaryText}
                       </div>

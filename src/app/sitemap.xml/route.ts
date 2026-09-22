@@ -1,7 +1,6 @@
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { buildoutApi } from '@/utils/buildout-api'
-import { addressToSlug } from '@/utils/address-slug'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 3600 // Revalidate every hour
@@ -152,11 +151,9 @@ export async function GET() {
           
           if (!isPublished) continue
           
-          // Use address to create slug
-          const address = property.address || property.name
-          if (!address) continue
-          
-          const slug = addressToSlug(address)
+          // Unique per listing, even when several listings share an address
+          const slug = property.slug
+          if (!slug) continue
           
           urls.push({
             loc: `${baseUrl}/property/${slug}`,

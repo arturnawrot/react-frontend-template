@@ -1,6 +1,6 @@
 import { buildoutApi } from '@/utils/buildout-api'
 import type { BuildoutProperty } from '@/utils/buildout-api'
-import { addressToSlug } from '@/utils/address-slug'
+import { propertyBaseSlug } from '@/utils/address-slug'
 
 /**
  * Resolves a legacy property redirect by matching a Buildout listing slug
@@ -14,9 +14,8 @@ export async function resolvePropertyRedirect(slug: string): Promise<string | nu
     const property = allProperties.properties.find(
       (p: BuildoutProperty) => p.sale_listing_slug === slug || p.lease_listing_slug === slug,
     )
-    if (property) {
-      const addressSlug = addressToSlug(property.address || property.name || String(property.id))
-      return `/property/${addressSlug}`
+    if (property?.slug) {
+      return `/property/${property.slug}`
     }
   } catch { /* not found */ }
 
@@ -33,10 +32,14 @@ export async function resolvePropertyIdRedirect(propertyId: string): Promise<str
   if (!match) return null
 
   try {
-    const property = await buildoutApi.getPropertyById(parseInt(match[0], 10))
+    // Prefer the full list: only it carries the unique slug (see buildPropertySlugs)
+    const id = parseInt(match[0], 10)
+    const allProperties = await buildoutApi.getAllProperties()
+    const property =
+      allProperties.properties.find((p: BuildoutProperty) => p.id === id) ??
+      (await buildoutApi.getPropertyById(id))
     if (property) {
-      const addressSlug = addressToSlug(property.address || property.name || match[0])
-      return `/property/${addressSlug}`
+      return `/property/${property.slug || propertyBaseSlug(property)}`
     }
   } catch { /* not found */ }
 
