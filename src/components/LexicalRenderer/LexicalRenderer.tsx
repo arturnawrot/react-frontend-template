@@ -8,6 +8,9 @@ import { isInternalLink } from '@/utils/link-utils'
 import { resolveLink, type ConstantLinksMap, type LinkType } from '@/utils/linkResolver'
 import { renderArticleBlock } from '@/components/ArticleBlocks/ArticleBlocks'
 
+/** Brand blue for inline links, matching the article blocks. */
+const LINK_CLASS = 'text-[#1C566C] underline-offset-2 hover:underline'
+
 interface LexicalRendererProps {
   content: SerializedEditorState | null | undefined
   constantLinksMap?: ConstantLinksMap
@@ -60,7 +63,7 @@ export default function LexicalRenderer({ content, constantLinksMap }: LexicalRe
         if (format & 2) formattedText = <em key={`italic-${index}`}>{formattedText}</em> // Italic (bit 1)
         if (format & 4) formattedText = <s key={`strikethrough-${index}`}>{formattedText}</s> // Strikethrough (bit 2)
         if (format & 8) formattedText = <u key={`underline-${index}`}>{formattedText}</u> // Underline (bit 3)
-        if (format & 16) formattedText = <code key={`code-${index}`} className="bg-gray-100 px-1 rounded">{formattedText}</code> // Code (bit 4)
+        if (format & 16) formattedText = <code key={`code-${index}`} className="bg-[#F4F1EA] text-[#1C2F29] px-1 rounded">{formattedText}</code> // Code (bit 4)
         if (format & 32) formattedText = <sub key={`subscript-${index}`}>{formattedText}</sub> // Subscript (bit 5)
         if (format & 64) formattedText = <sup key={`superscript-${index}`}>{formattedText}</sup> // Superscript (bit 6)
       }
@@ -78,7 +81,7 @@ export default function LexicalRenderer({ content, constantLinksMap }: LexicalRe
       }
 
       return (
-        <p key={`para-${index}`} className="text-lg leading-relaxed mb-6">
+        <p key={`para-${index}`} className="text-[17px] md:text-[18px] leading-[1.7] mb-[18px]">
           {children}
         </p>
       )
@@ -100,19 +103,56 @@ export default function LexicalRenderer({ content, constantLinksMap }: LexicalRe
 
       switch (headingTag) {
         case 1:
-          return <h1 key={key} className="text-4xl font-bold mb-4 mt-8">{children}</h1>
+          return (
+            <h1
+              key={key}
+              className="font-serif font-light text-[34px] md:text-[46px] leading-[1.12] text-[#1C2F29] mt-8 mb-4"
+            >
+              {children}
+            </h1>
+          )
         case 2:
-          return <h2 key={key} className="text-3xl font-bold mb-4 mt-8">{children}</h2>
+          return (
+            <h2
+              key={key}
+              className="font-serif font-light text-[28px] md:text-[34px] leading-[1.15] text-[#1C2F29] mt-11 mb-3.5"
+            >
+              {children}
+            </h2>
+          )
         case 3:
-          return <h3 key={key} className="text-2xl font-semibold mb-4 mt-8">{children}</h3>
+          return (
+            <h3 key={key} className="text-[20px] md:text-[21px] font-bold text-[#1C566C] mt-7 mb-2.5">
+              {children}
+            </h3>
+          )
         case 4:
-          return <h4 key={key} className="text-xl font-semibold mb-4 mt-8">{children}</h4>
+          return (
+            <h4 key={key} className="text-[18px] font-bold text-[#1C566C] mt-6 mb-2">
+              {children}
+            </h4>
+          )
         case 5:
-          return <h5 key={key} className="text-lg font-medium mb-4 mt-8">{children}</h5>
+          return (
+            <h5 key={key} className="text-[16px] font-bold text-[#1C2F29] mt-5 mb-2">
+              {children}
+            </h5>
+          )
         case 6:
-          return <h6 key={key} className="text-base font-medium mb-4 mt-8">{children}</h6>
+          return (
+            <h6 key={key} className="text-[14px] font-bold uppercase tracking-[1px] text-[#1C566C] mt-5 mb-2">
+              {children}
+            </h6>
+          )
         default:
-          return <h2 key={key} className="text-3xl font-bold mb-4 mt-8">{children}</h2>
+          return (
+            <h2
+              key={key}
+              className="font-serif font-light text-[28px] md:text-[34px] leading-[1.15] text-[#1C2F29] mt-11 mb-3.5"
+            >
+              {children}
+            </h2>
+          )
       }
     }
 
@@ -130,7 +170,7 @@ export default function LexicalRenderer({ content, constantLinksMap }: LexicalRe
       const marker = listType === 'number' ? 'list-decimal' : 'list-disc'
 
       return (
-        <Tag key={`list-${index}`} className={`mb-4 ml-6 ${marker}`}>
+        <Tag key={`list-${index}`} className={`mb-5 ml-6 text-[17px] md:text-[18px] leading-[1.7] ${marker}`}>
           {children}
         </Tag>
       )
@@ -145,7 +185,7 @@ export default function LexicalRenderer({ content, constantLinksMap }: LexicalRe
       }
 
       return (
-        <li key={`listitem-${index}`} className="mb-2">
+        <li key={`listitem-${index}`} className="mb-2.5">
           {children}
         </li>
       )
@@ -160,7 +200,7 @@ export default function LexicalRenderer({ content, constantLinksMap }: LexicalRe
       }
 
       return (
-        <blockquote key={`quote-${index}`} className="border-l-4 border-gray-300 pl-4 italic my-4 text-gray-700">
+        <blockquote key={`quote-${index}`} className="border-l-4 border-[#DAE684] pl-4 italic my-6 text-[17px] md:text-[18px] leading-[1.7] text-[#2D2321]">
           {children}
         </blockquote>
       )
@@ -180,12 +220,12 @@ export default function LexicalRenderer({ content, constantLinksMap }: LexicalRe
       const isInternal = isInternalLink(url) && !newTab
       const LinkComponent = isInternal ? Link : 'a'
       const linkProps = isInternal
-        ? { href: url, className: 'text-blue-600 hover:underline' }
+        ? { href: url, className: LINK_CLASS }
         : {
             href: url,
             target: newTab ? '_blank' : undefined,
             rel: newTab ? 'noopener noreferrer' : undefined,
-            className: 'text-blue-600 hover:underline',
+            className: LINK_CLASS,
           }
 
       return (
@@ -205,7 +245,7 @@ export default function LexicalRenderer({ content, constantLinksMap }: LexicalRe
 
     // Horizontal rule
     if (nodeType === 'horizontalrule' || nodeType === 'hr') {
-      return <hr key={`hr-${index}`} className="my-8 border-gray-300" />
+      return <hr key={`hr-${index}`} className="my-8 border-[#E4E0D6]" />
     }
 
     // Upload/Image node (Payload Lexical upload blocks)
@@ -264,7 +304,7 @@ export default function LexicalRenderer({ content, constantLinksMap }: LexicalRe
               sizes="(max-width: 768px) 100vw, 80vw"
             />
             {imageAlt && (
-              <figcaption className="mt-2 text-sm text-gray-600 italic text-center">
+              <figcaption className="mt-2 text-[14px] text-[#6f6a5f] italic text-center">
                 {imageAlt}
               </figcaption>
             )}
@@ -361,6 +401,6 @@ export default function LexicalRenderer({ content, constantLinksMap }: LexicalRe
     return null
   }
 
-  return <div className="space-y-6 text-[#1a2e2a]">{children}</div>
+  return <div className="text-[#2D2321]">{children}</div>
 }
 

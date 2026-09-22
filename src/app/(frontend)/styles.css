@@ -49,10 +49,23 @@
   }
 }
 
+/* ---- Brand typefaces -------------------------------------------------- */
+/* Display type: Copernicus New Cond Trial. The brand sets display copy at 300,
+   so that is the weight the site loads. */
 @font-face {
   font-family: "Copernicus New Cond Trial";
   src: url("/fonts/copernicus-font-family/CopernicusNewCondTrial-070.woff2") format("woff2");
   font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Text type: GT America Condensed, upright then italic.
+   Each Tailwind weight maps to a real cut so nothing is synthesised. */
+@font-face {
+  font-family: "GT America Condensed";
+  src: url("/fonts/gt-america-trial/GT-America-Condensed-Thin-Trial.woff2") format("woff2");
+  font-weight: 100;
   font-style: normal;
   font-display: swap;
 }
@@ -67,7 +80,7 @@
 
 @font-face {
   font-family: "GT America Condensed";
-  src: url("/fonts/gt-america-trial/GT-America-Condensed-Thin-Trial.woff2") format("woff2");
+  src: url("/fonts/gt-america-trial/GT-America-Condensed-Light-Trial.woff2") format("woff2");
   font-weight: 300;
   font-style: normal;
   font-display: swap;
@@ -95,6 +108,59 @@
   font-weight: 700;
   font-style: normal;
   font-display: swap;
+}
+
+@font-face {
+  font-family: "GT America Condensed";
+  src: url("/fonts/gt-america-trial/GT-America-Condensed-Black-Trial.woff2") format("woff2");
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "GT America Condensed";
+  src: url("/fonts/gt-america-trial/GT-America-Condensed-Light-Italic-Trial.woff2") format("woff2");
+  font-weight: 300;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "GT America Condensed";
+  src: url("/fonts/gt-america-trial/GT-America-Condensed-Regular-Italic-Trial.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "GT America Condensed";
+  src: url("/fonts/gt-america-trial/GT-America-Condensed-Medium-Italic-Trial.woff2") format("woff2");
+  font-weight: 500;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "GT America Condensed";
+  src: url("/fonts/gt-america-trial/GT-America-Condensed-Bold-Italic-Trial.woff2") format("woff2");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+/* ---- Tailwind font utilities ------------------------------------------
+   Without this, `font-sans` falls back to the system UI stack and
+   `font-serif` to Georgia — both off-brand. Bind them to the brand faces so
+   every utility in the app resolves to the real typefaces:
+     font-display / font-serif → Copernicus New Cond Trial (headlines)
+     font-body    / font-sans  → GT America Condensed (everything else)   */
+@theme {
+  --font-sans: "GT America Condensed", sans-serif;
+  --font-body: "GT America Condensed", sans-serif;
+  --font-serif: "Copernicus New Cond Trial", serif;
+  --font-display: "Copernicus New Cond Trial", serif;
 }
 
 * {

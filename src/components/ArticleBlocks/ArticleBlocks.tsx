@@ -12,6 +12,12 @@ import { resolveLink, type ConstantLinksMap, type LinkType } from '@/utils/linkR
  * Palette (shared with the article design):
  *   navy #1C2F29 · blue #1C566C · lime #DAE684 · cream #FAF9F7
  *   tan  #D2A781 · row  #F4F1EA · line #E4E0D6
+ *
+ * Type follows the site's brand system, not the utility defaults:
+ *   `font-serif` → Copernicus New Cond Trial, always at 300 (`font-light`),
+ *      the single display weight the brand uses (see Hero/SectionHeading).
+ *   everything else → GT America Condensed, 400 body / 500 labels / 700 buttons.
+ *   Both are bound to the brand faces in `app/(frontend)/styles.css`.
  */
 
 /** Renders text that may contain newlines, preserving them as line breaks. */
@@ -135,18 +141,20 @@ export function KeyTakeaways({
   return (
     <aside className="not-prose bg-[#DAE684] rounded-xl px-6 py-6 md:px-7 my-8">
       {heading && (
-        <h2 className="font-serif text-[22px] font-bold text-[#1C2F29] m-0 mb-3">{heading}</h2>
+        <h2 className="font-serif font-light text-[24px] md:text-[26px] leading-[1.15] text-[#1C2F29] m-0 mb-3">
+          {heading}
+        </h2>
       )}
       <ul className="list-disc pl-5 m-0 space-y-2.5">
         {items.map((item, i) => (
-          <li key={i} className="text-[#1C2F29] leading-relaxed">
+          <li key={i} className="text-[16px] md:text-[17px] leading-relaxed text-[#1C2F29]">
             {item.lead && <strong className="font-bold">{item.lead} </strong>}
             <MultilineText text={item.text} />
           </li>
         ))}
       </ul>
       {oneLine && (
-        <p className="mt-3.5 pt-3.5 border-t border-[rgba(28,47,41,0.25)] font-bold text-[#1C2F29] m-0">
+        <p className="mt-3.5 pt-3.5 border-t border-[rgba(28,47,41,0.25)] text-[16px] md:text-[17px] leading-relaxed font-bold text-[#1C2F29] m-0">
           <MultilineText text={oneLine} />
         </p>
       )}
@@ -215,7 +223,7 @@ export function SnapshotBar({
             <span className="block text-[12px] sm:text-[13px] tracking-[1px] uppercase text-[#D2A781] mb-1">
               {item.label}
             </span>
-            <span className="block text-[16px] sm:text-[17px] font-semibold text-[#FAF9F7] leading-tight">
+            <span className="block text-[16px] sm:text-[17px] font-medium text-[#FAF9F7] leading-tight">
               {item.value}
             </span>
           </div>
@@ -250,7 +258,7 @@ export function ComparisonTable({
                 <th
                   key={i}
                   scope="col"
-                  className="text-left px-3.5 py-3 bg-[#1C2F29] text-[#FAF9F7] text-[13px] uppercase tracking-[0.5px] font-semibold"
+                  className="text-left px-3.5 py-3 bg-[#1C2F29] text-[#FAF9F7] text-[13px] uppercase tracking-[0.5px] font-bold"
                 >
                   {col.heading}
                 </th>
@@ -350,13 +358,15 @@ export function CtaBanner({
       )}
       {/* The end-of-article CTA is a top-level section, the mid-article one is not. */}
       {isEnd ? (
-        <h2 className="font-serif font-bold m-0 mb-2 text-[#FAF9F7] text-[28px] md:text-[32px]">{heading}</h2>
+        <h2 className="font-serif font-light leading-[1.1] m-0 mb-2 text-[#FAF9F7] text-[30px] md:text-[36px]">{heading}</h2>
       ) : (
-        <h3 className="font-serif font-bold m-0 mb-2 text-[#FAF9F7] text-[22px] md:text-[24px]">{heading}</h3>
+        <h3 className="font-serif font-light leading-[1.1] m-0 mb-2 text-[#FAF9F7] text-[24px] md:text-[28px]">{heading}</h3>
       )}
       {text && (
         <p
-          className={`m-0 mb-4 mx-auto ${isEnd ? 'text-[#cfd6c9] max-w-[520px]' : 'text-[#dfeaed]'}`}
+          className={`m-0 mb-4 mx-auto text-[16px] md:text-[17px] leading-relaxed ${
+            isEnd ? 'text-[#cfd6c9] max-w-[520px]' : 'text-[#dfeaed]'
+          }`}
         >
           <MultilineText text={text} />
         </p>
@@ -398,7 +408,7 @@ export function FaqAccordion({
   return (
     <section className="not-prose my-8">
       {heading && (
-        <h2 className="font-serif text-[25px] md:text-[29px] font-bold text-[#1C2F29] mt-10 mb-4">
+        <h2 className="font-serif font-light text-[28px] md:text-[34px] leading-[1.1] text-[#1C2F29] mt-10 mb-4">
           {heading}
         </h2>
       )}
@@ -415,7 +425,7 @@ export function FaqAccordion({
                 <span className="hidden group-open:inline">&ndash;</span>
               </span>
             </summary>
-            <div className="px-2.5 pb-4 text-[#2D2321] leading-relaxed">
+            <div className="px-2.5 pb-4 text-[16px] md:text-[17px] leading-relaxed text-[#2D2321]">
               <TextWithCitations text={item.answer} />
             </div>
           </details>
@@ -548,7 +558,7 @@ export function SpectrumDiagram({
   return (
     <figure className="not-prose my-8 m-0">
       <div className="bg-[#1C2F29] rounded-[10px] px-5 py-6 sm:px-8 sm:py-8">
-        <h3 className="font-serif text-[26px] sm:text-[32px] font-bold text-[#DAE684] m-0">{heading}</h3>
+        <h3 className="font-serif font-light text-[28px] sm:text-[36px] leading-[1.1] text-[#DAE684] m-0">{heading}</h3>
         {subheading && <p className="text-[#FAF9F7] m-0 mt-1.5 text-[16px] sm:text-[18px]">{subheading}</p>}
 
         {/* axis */}
@@ -580,7 +590,7 @@ export function SpectrumDiagram({
                 key={i}
                 className={`rounded-xl px-4 py-5 ${hot ? 'bg-[#DAE684]' : 'bg-[#243b34]'}`}
               >
-                <div className={`font-serif font-bold text-[24px] text-center ${hot ? 'text-[#1C2F29]' : 'text-[#FAF9F7]'}`}>
+                <div className={`font-serif font-light text-[26px] leading-tight text-center ${hot ? 'text-[#1C2F29]' : 'text-[#FAF9F7]'}`}>
                   {it.title}
                 </div>
                 {it.subtitle && (
@@ -629,17 +639,17 @@ export function FormulaCallout({
     <figure className="not-prose my-8 m-0">
       <div className="bg-[#FAF9F7] border border-[#E4E0D6] rounded-[10px] overflow-hidden">
         <div className="bg-[#1C2F29] px-5 py-4 sm:px-7">
-          <h3 className="font-serif text-[24px] sm:text-[30px] font-bold text-[#DAE684] m-0">{heading}</h3>
+          <h3 className="font-serif font-light text-[26px] sm:text-[34px] leading-[1.1] text-[#DAE684] m-0">{heading}</h3>
         </div>
 
         <div className="px-5 py-6 sm:px-7">
           <div className="bg-[#1C566C] rounded-xl px-5 py-6 text-center">
-            <div className="font-serif font-bold text-[24px] sm:text-[34px] text-[#FAF9F7]">{formula}</div>
+            <div className="font-serif font-light text-[26px] sm:text-[38px] leading-[1.15] text-[#FAF9F7]">{formula}</div>
             {formulaNote && <div className="text-[#DAE684] text-[15px] mt-2">{formulaNote}</div>}
           </div>
 
           {compareHeading && (
-            <h4 className="font-serif font-bold text-[20px] sm:text-[24px] text-[#1C2F29] mt-7 mb-3">{compareHeading}</h4>
+            <h4 className="font-serif font-light text-[22px] sm:text-[26px] leading-[1.15] text-[#1C2F29] mt-7 mb-3">{compareHeading}</h4>
           )}
 
           {!!items?.length && (
@@ -648,10 +658,10 @@ export function FormulaCallout({
                 <div key={i} className={`rounded-xl px-4 py-5 text-center ${it.highlight ? 'bg-[#DAE684]' : 'bg-[#EEF3C9]'}`}>
                   <div className="font-bold text-[17px] text-[#1C2F29]">{it.label}</div>
                   {it.expression && (
-                    <div className="font-serif font-bold text-[20px] sm:text-[24px] text-[#1C2F29] mt-2">{it.expression}</div>
+                    <div className="font-serif font-light text-[22px] sm:text-[26px] leading-tight text-[#1C2F29] mt-2">{it.expression}</div>
                   )}
                   {it.result && (
-                    <div className={`font-serif font-bold text-[30px] sm:text-[38px] mt-2 ${it.highlight ? 'text-[#1C2F29]' : 'text-[#1C566C]'}`}>
+                    <div className={`font-serif font-light text-[32px] sm:text-[44px] leading-none mt-2 ${it.highlight ? 'text-[#1C2F29]' : 'text-[#1C566C]'}`}>
                       {it.result}
                     </div>
                   )}
@@ -701,7 +711,7 @@ export function QuadrantGrid({
   return (
     <figure className="not-prose my-8 m-0">
       <div className="bg-[#1C2F29] rounded-[10px] px-5 py-6 sm:px-8 sm:py-8">
-        <h3 className="font-serif text-[26px] sm:text-[32px] font-bold text-[#DAE684] m-0">{heading}</h3>
+        <h3 className="font-serif font-light text-[28px] sm:text-[36px] leading-[1.1] text-[#DAE684] m-0">{heading}</h3>
         {subheading && <p className="text-[#FAF9F7] m-0 mt-1.5 text-[16px] sm:text-[18px]">{subheading}</p>}
 
         <div className="grid gap-4 mt-6 sm:grid-cols-2">
@@ -709,7 +719,7 @@ export function QuadrantGrid({
             const s = skin(it.tone)
             return (
               <div key={i} className={`rounded-xl px-5 py-5 ${s.card}`}>
-                <div className={`font-serif font-bold text-[21px] sm:text-[23px] ${s.title}`}>
+                <div className={`font-serif font-light text-[23px] sm:text-[26px] leading-tight ${s.title}`}>
                   {`${i + 1}  ${it.title ?? ''}`}
                 </div>
                 {it.lines && (
