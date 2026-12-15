@@ -3,7 +3,7 @@
 import React from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import type { SerializedEditorState } from 'lexical'
+import type { SerializedEditorState } from '@payloadcms/richtext-lexical/lexical'
 import { isInternalLink } from '@/utils/link-utils'
 import { resolveLink, type ConstantLinksMap, type LinkType } from '@/utils/linkResolver'
 import { renderArticleBlock } from '@/components/ArticleBlocks/ArticleBlocks'

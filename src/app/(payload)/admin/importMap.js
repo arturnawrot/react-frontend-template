@@ -43,6 +43,7 @@ import { default as default_d4e726f63cbd33f92385903da964392d } from '../../../co
 import { default as default_1ea5719e8a8a26dae6f14f3dc39b5f12 } from '../../../components/ClearBuildoutCache'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
+/** @type import('payload').ImportMap */
 export const importMap = {
   "payload-plugin-import-export/client#ViewWrapper": ViewWrapper_023789d862ecf764c682ca49ec4d5e56,
   "/components/ConstantLinkSelector/ConstantLinkSelector#default": default_928d2703e1efdba4ea73298af91c1064,

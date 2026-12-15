@@ -1,7 +1,7 @@
 'use client'
 
 import { Linkedin } from 'lucide-react'
-import type { SerializedEditorState } from 'lexical'
+import type { SerializedEditorState } from '@payloadcms/richtext-lexical/lexical'
 import LexicalRenderer from '@/components/LexicalRenderer/LexicalRenderer'
 import PrimaryButton from '@/components/PrimaryButton'
 import CopyableContactLink from '@/components/CopyableContactLink'

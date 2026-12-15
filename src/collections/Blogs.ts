@@ -150,7 +150,7 @@ export const Blogs: CollectionConfig = {
           pickerAppearance: 'dayAndTime',
         },
         description:
-          'Date shown publicly on the post. Leave empty to use the date it goes live. Can be set to a past date. This does not schedule the post: use the arrow next to Publish → Schedule Publish, and check that Type is set to "Publish".',
+          'Date shown publicly on the post. Leave empty to use the date it goes live. Can be set to a past date. This does not schedule the post: use the arrow next to Publish → Schedule Publish.',
         position: 'sidebar',
       },
     },

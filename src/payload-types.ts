@@ -208,6 +208,7 @@ export interface User {
   resetPasswordExpiration?: string | null;
   salt?: string | null;
   hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
   loginAttempts?: number | null;
   lockUntil?: string | null;
   sessions?:
@@ -5725,7 +5726,7 @@ export interface Blog {
     [k: string]: unknown;
   };
   /**
-   * Date shown publicly on the post. Leave empty to use the date it goes live. Can be set to a past date. This does not schedule the post: use the arrow next to Publish → Schedule Publish, and check that Type is set to "Publish".
+   * Date shown publicly on the post. Leave empty to use the date it goes live. Can be set to a past date. This does not schedule the post: use the arrow next to Publish → Schedule Publish.
    */
   publishedAt?: string | null;
   /**
@@ -6275,6 +6276,7 @@ export interface UsersSelect<T extends boolean = true> {
   resetPasswordExpiration?: T;
   salt?: T;
   hash?: T;
+  resetPasswordRequestedAt?: T;
   loginAttempts?: T;
   lockUntil?: T;
   sessions?:
@@ -10802,7 +10804,10 @@ export interface TaskSchedulePublish {
       value: string | Blog;
     } | null;
     global?: string | null;
-    user?: (string | null) | User;
+    user?: {
+      relationTo: 'users';
+      value: string | User;
+    } | null;
   };
   output?: unknown;
 }
