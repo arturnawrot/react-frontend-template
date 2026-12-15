@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
-import type { Blog, Media, User, BlogCategory } from '@/payload-types'
+import type { Media, User, BlogCategory } from '@/payload-types'
 import { getSeoMetadata } from './getSeoMetadata'
-import { cachedFind } from '@/utils/payload-cache'
+import { findBlogBySlug, getPreviewUser } from '@/utils/blogPreview'
 
 /**
  * Shared metadata generator for blog routes (article, market-report, investment-spotlight).
@@ -13,13 +13,7 @@ export async function getBlogMetadata(fullSlug: string): Promise<Metadata> {
     ? fullSlug.split('/').slice(1).join('/')
     : fullSlug
 
-  const { docs } = await cachedFind<Blog>('blogs', {
-    where: { slug: { equals: actualSlug } },
-    depth: 1,
-    limit: 1,
-  })
-
-  const blog = docs[0] as Blog | undefined
+  const blog = await findBlogBySlug(actualSlug, { depth: 1, previewUser: await getPreviewUser() })
 
   if (!blog) {
     return { title: 'Post Not Found' }

@@ -81,7 +81,11 @@ services:
     command:
       - -c
       - |
-        echo "*/5 * * * * wget -qO- --header='Authorization: Bearer $${CRON_SECRET}' http://payload-production:3000/api/cron/purge-caches > /proc/1/fd/1 2>&1" | crontab -
+        {
+          echo "*/5 * * * * wget -qO- --header='Authorization: Bearer $${CRON_SECRET}' http://payload-production:3000/api/cron/purge-caches > /proc/1/fd/1 2>&1"
+          # Runs due Payload jobs, e.g. blog posts scheduled via Publish -> Schedule
+          echo "* * * * * wget -qO- --header='Authorization: Bearer $${CRON_SECRET}' 'http://payload-production:3000/api/payload-jobs/run?queue=default' > /proc/1/fd/1 2>&1"
+        } | crontab -
         crond -f -l 2
 
 volumes:

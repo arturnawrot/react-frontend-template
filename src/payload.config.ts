@@ -41,6 +41,7 @@ import { ConstantLinks } from './globals/ConstantLinks'
 import { SiteLock } from './globals/SiteLock'
 import { ScriptInjection } from './globals/ScriptInjection'
 import { SEOSettings } from './globals/SEOSettings'
+import { backfillBlogDrafts } from './utils/backfillBlogDrafts'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -77,6 +78,30 @@ export default buildConfig({
     },
   }),
   sharp,
+  jobs: {
+    access: {
+      // Scheduled publishing (blogs) runs through the jobs queue. In production the `cron`
+      // container calls GET /api/payload-jobs/run every minute with the CRON_SECRET bearer token.
+      run: ({ req }) => {
+        if (req.user) return true
+        const secret = process.env.CRON_SECRET
+        return Boolean(secret) && req.headers.get('authorization') === `Bearer ${secret}`
+      },
+    },
+    // Locally there is no cron container, so run due jobs in-process. Not in production:
+    // the clustered server would start one runner per worker.
+    ...(process.env.NODE_ENV !== 'production' && {
+      autoRun: [{ cron: '* * * * *', queue: 'default' }],
+    }),
+  },
+  onInit: async (payload) => {
+    // Non-fatal: public pages already treat posts without a status as published.
+    try {
+      await backfillBlogDrafts(payload)
+    } catch (err) {
+      payload.logger.error({ err, msg: 'Could not backfill drafts data for existing blogs' })
+    }
+  },
   plugins: [
     importExportPlugin({
       enabled: true,

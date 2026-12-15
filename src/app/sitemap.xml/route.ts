@@ -1,6 +1,7 @@
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { buildoutApi } from '@/utils/buildout-api'
+import { PUBLISHED_BLOGS } from '@/utils/blogVisibility'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 3600 // Revalidate every hour
@@ -174,6 +175,7 @@ export async function GET() {
       try {
         const { docs: blogs } = await payload.find({
           collection: 'blogs',
+          where: PUBLISHED_BLOGS,
           limit: 1000,
           depth: 0,
         })

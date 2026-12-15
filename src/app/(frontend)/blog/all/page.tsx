@@ -1,4 +1,5 @@
 import { cachedFind, getCachedBlogHighlights } from '@/utils/payload-cache'
+import { PUBLISHED_BLOGS } from '@/utils/blogVisibility'
 import BlogAllContent from '@/components/BlogAllContent/BlogAllContent'
 import type { Blog, BlogCategory, User, BlogHighlight as BlogHighlightsType } from '@/payload-types'
 import DarkNavbar from '@/components/Navbar/DarkNavbar'
@@ -19,6 +20,7 @@ const POSTS_PER_PAGE = 12
 export default async function AllContentPage() {
   // Fetch initial blogs
   const initialBlogsResult = await cachedFind('blogs', {
+    where: PUBLISHED_BLOGS,
     limit: POSTS_PER_PAGE,
     depth: 2,
     sort: 'publishedAt',
@@ -51,15 +53,18 @@ export default async function AllContentPage() {
 
   // Calculate available years
   const allBlogsResult = await cachedFind('blogs', {
+    where: PUBLISHED_BLOGS,
     limit: 1000,
     select: {
+      publishedAt: true,
       createdAt: true,
     },
   })
 
+  // Same rule as the year filter in /api/blogs/search: publishedAt, else createdAt
   const yearsSet = new Set<number>()
   allBlogsResult.docs.forEach((blog) => {
-    const year = new Date(blog.createdAt).getFullYear()
+    const year = new Date(blog.publishedAt || blog.createdAt).getFullYear()
     yearsSet.add(year)
   })
   const years = Array.from(yearsSet).sort((a, b) => b - a)

@@ -1,4 +1,5 @@
 import { cachedFind } from '@/utils/payload-cache'
+import { publishedBlogsWhere } from '@/utils/blogVisibility'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import HeroWrapper from '@/components/Hero/HeroWrapper'
@@ -40,11 +41,11 @@ export default async function BlogPage({ params }: BlogPageProps) {
   // Fetch the blog by slug
   // Use depth 3 to ensure uploads in Lexical content are fully populated
   const { docs } = await cachedFind('blogs', {
-    where: {
+    where: publishedBlogsWhere({
       slug: {
         equals: actualSlug,
       },
-    },
+    }),
     depth: 3,
     limit: 1,
   })
@@ -66,7 +67,7 @@ export default async function BlogPage({ params }: BlogPageProps) {
       typeof rel === 'object' && rel !== null ? rel.id : rel
     )
     const { docs: relatedDocs } = await cachedFind('blogs', {
-      where: {
+      where: publishedBlogsWhere({
         and: [
           {
             id: {
@@ -79,7 +80,7 @@ export default async function BlogPage({ params }: BlogPageProps) {
             },
           },
         ],
-      },
+      }),
       depth: 1,
       limit: 10,
     })
@@ -90,7 +91,7 @@ export default async function BlogPage({ params }: BlogPageProps) {
       typeof cat === 'object' && cat !== null ? cat.id : cat
     )
     const { docs: relatedDocs } = await cachedFind('blogs', {
-      where: {
+      where: publishedBlogsWhere({
         and: [
           {
             id: {
@@ -108,7 +109,7 @@ export default async function BlogPage({ params }: BlogPageProps) {
             },
           },
         ],
-      },
+      }),
       depth: 1,
       limit: 5,
     })

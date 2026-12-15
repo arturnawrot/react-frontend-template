@@ -5,6 +5,10 @@ import { seoFields } from '../fields/seoFields'
 import { createLinkFields } from '../fields/linkField'
 import { BlogBannerBlock } from '../blocks/BlogBannerBlock'
 import { articleBlocks } from '../blocks/ArticleBlocks'
+import { PUBLISHED_BLOGS } from '../utils/blogVisibility'
+
+/** Temporary slug for drafts saved without a title; replaced from the title once one is set. */
+const UNTITLED_SLUG_PREFIX = 'untitled-draft-'
 
 function bannerFields(label: string) {
   return [
@@ -31,10 +35,21 @@ export const Blogs: CollectionConfig = {
   slug: 'blogs',
   admin: {
     useAsTitle: 'title',
-    defaultColumns: ['title', 'type', 'author', 'categories', 'publishedAt', 'updatedAt'],
+    defaultColumns: ['title', 'type', '_status', 'author', 'categories', 'publishedAt', 'updatedAt'],
+    // "Preview" button: opens the real post page showing the latest (draft) content.
+    preview: (doc) => (doc?.id ? `/api/blogs/preview?id=${doc.id}` : null),
+  },
+  // Drafts: "Save Draft" keeps changes private, "Publish" (or Publish → Schedule) makes them live.
+  // Scheduled publishing runs through the Payload jobs queue (see `jobs` in payload.config.ts).
+  versions: {
+    drafts: {
+      schedulePublish: true,
+    },
   },
   access: {
-    read: () => true, // Public read access
+    // Public sees published posts only; logged-in admin users see drafts too.
+    // NOTE: frontend Local API calls bypass this, so they filter with publishedBlogsWhere().
+    read: ({ req: { user } }) => (user ? true : PUBLISHED_BLOGS),
     create: ({ req: { user } }) => Boolean(user), // Authenticated users can create
     update: ({ req: { user } }) => Boolean(user), // Authenticated users can update
     delete: ({ req: { user } }) => Boolean(user), // Authenticated users can delete
@@ -98,9 +113,8 @@ export const Blogs: CollectionConfig = {
       name: 'author',
       type: 'relationship',
       relationTo: 'users',
-      required: true,
       admin: {
-        description: 'Blog post author',
+        description: 'Optional. Leave empty to hide the author on the post.',
       },
     },
     {
@@ -135,7 +149,8 @@ export const Blogs: CollectionConfig = {
         date: {
           pickerAppearance: 'dayAndTime',
         },
-        description: 'Publish date shown publicly. Defaults to creation date if left empty. Can be set to a past date.',
+        description:
+          'Date shown publicly on the post. Leave empty to use the date it goes live. Can be set to a past date. This does not schedule the post: use the arrow next to Publish → Schedule Publish, and check that Type is set to "Publish".',
         position: 'sidebar',
       },
     },
@@ -144,6 +159,10 @@ export const Blogs: CollectionConfig = {
       type: 'relationship',
       relationTo: 'blogs',
       hasMany: true,
+      // Always IDs, never populated: these can point at drafts or scheduled posts, and posts are
+      // returned whole by public reads (e.g. /api/blogs/search). The post page looks the IDs up
+      // itself, published posts only.
+      maxDepth: 0,
       admin: {
         description: 'Manually selected related articles. If empty, articles with the same categories and type will be shown.',
       },
@@ -278,11 +297,48 @@ export const Blogs: CollectionConfig = {
   ],
   hooks: {
     beforeValidate: [
-      ({ data, operation }) => {
-        // Auto-generate slug from title only when creating and no slug is provided
-        if (data && data.title && (operation === 'create' && !data.slug)) {
-          data.slug = slugify(data.title)
+      ({ data, originalDoc }) => {
+        if (!data) return data
+        const slug: unknown = 'slug' in data ? data.slug : originalDoc?.slug
+        const hasPlaceholderSlug = typeof slug === 'string' && slug.startsWith(UNTITLED_SLUG_PREFIX)
+        if (slug && !hasPlaceholderSlug) return data // a real slug is never changed: it is the post's URL
+
+        // No slug yet (or a placeholder): take it from the title. slugify() keeps only a-z and 0-9,
+        // so a title like "???" gives nothing.
+        const title: unknown = data.title ?? originalDoc?.title
+        const titleSlug = typeof title === 'string' ? slugify(title) : ''
+        if (titleSlug) {
+          data.slug = titleSlug
+        } else if (!slug) {
+          // Drafts can be saved without a (usable) title. Slug is unique, so give each one a temporary slug.
+          data.slug = `${UNTITLED_SLUG_PREFIX}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
         }
+        return data
+      },
+    ],
+    beforeChange: [
+      // Posts are drafted (and scheduled) ahead of time, so the creation date is not
+      // the publish date. Stamp the real go-live time on first publish if none was set.
+      async ({ data, operation, originalDoc, req }) => {
+        if (data?._status !== 'published') return data
+
+        const publishedAt = 'publishedAt' in data ? data.publishedAt : originalDoc?.publishedAt
+        if (publishedAt) return data
+
+        if (operation === 'update' && originalDoc?.id) {
+          // originalDoc is the latest draft; check the live doc to see whether this is a first publish.
+          // Posts already live without a date keep falling back to their creation date, as before.
+          const live = await req.payload.findByID({
+            collection: 'blogs',
+            id: originalDoc.id,
+            depth: 0,
+            select: { _status: true },
+            req,
+          })
+          if (live?._status !== 'draft') return data
+        }
+
+        data.publishedAt = new Date().toISOString()
         return data
       },
     ],

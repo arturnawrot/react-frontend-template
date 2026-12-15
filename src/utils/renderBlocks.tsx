@@ -55,6 +55,7 @@ import {
   getCachedConstantLinks,
   cachedFind,
 } from '@/utils/payload-cache'
+import { PUBLISHED_BLOGS, publishedBlogDocs } from '@/utils/blogVisibility'
 
 // Type for any block from a Page (also compatible with Container blocks)
 type PageBlock = Page['blocks'][number]
@@ -272,8 +273,8 @@ export async function renderBlock(
           const set = global.sets.find((s: any) => s.name === setName)
 
           if (set?.articles && Array.isArray(set.articles)) {
-            // Articles are already populated due to depth: 2
-            articles = set.articles.map((article: any): Article => {
+            // Articles are already populated due to depth: 2 (drafts/scheduled and deleted posts are skipped)
+            articles = publishedBlogDocs<any>(set.articles).map((article: any): Article => {
               // Map blog article to the format expected by InsightsSection
               const image = article.featuredImage
               const categories = Array.isArray(article.categories)
@@ -739,17 +740,17 @@ export async function renderBlock(
       // Fetch the BlogHighlights global config (cached) and initial data in parallel
       const [blogHighlightsConfig, blogsResponse, categoriesResponse, authorsResponse, allBlogsForYears] = await Promise.all([
         getCachedBlogHighlights(),
-        cachedFind('blogs', { limit: 10, sort: '-publishedAt', depth: 1 }),
+        cachedFind('blogs', { where: PUBLISHED_BLOGS, limit: 10, sort: '-publishedAt', depth: 1 }),
         cachedFind('blog-categories', { limit: 100, depth: 0 }),
         cachedFind('users', { limit: 100, depth: 0, select: { firstName: true, lastName: true, email: true } }),
-        cachedFind('blogs', { limit: 1000, depth: 0, select: { publishedAt: true, createdAt: true } }),
+        cachedFind('blogs', { where: PUBLISHED_BLOGS, limit: 1000, depth: 0, select: { publishedAt: true, createdAt: true } }),
       ])
 
       // Use postsPerPage from config if different from default
       const postsPerPage = blogHighlightsConfig.exploreByCategory?.postsPerPage || 10
       let blogs = blogsResponse
       if (postsPerPage !== 10) {
-        blogs = await cachedFind('blogs', { limit: postsPerPage, sort: '-publishedAt', depth: 1 })
+        blogs = await cachedFind('blogs', { where: PUBLISHED_BLOGS, limit: postsPerPage, sort: '-publishedAt', depth: 1 })
       }
 
       const years = Array.from(
@@ -778,20 +779,24 @@ export async function renderBlock(
         categories: (blog.categories || []).map((cat: any) =>
           typeof cat === 'object' && cat ? { id: cat.id, name: cat.name, slug: cat.slug } : cat
         ),
+        publishedAt: blog.publishedAt || null,
         createdAt: blog.createdAt,
       })
 
-      // Strip featured posts inside config too
+      // Strip featured posts inside config too. Editors can pick drafts/scheduled posts in
+      // this global, so drop those here: the config is serialized into the public HTML.
       const strippedConfig = {
         ...blogHighlightsConfig,
         featuredPosts: blogHighlightsConfig.featuredPosts
           ? {
               ...blogHighlightsConfig.featuredPosts,
-              posts: ((blogHighlightsConfig.featuredPosts as any).posts || []).map((post: any) =>
-                typeof post === 'object' && post ? stripBlog(post) : post
-              ),
+              posts: publishedBlogDocs<any>((blogHighlightsConfig.featuredPosts as any).posts).map(stripBlog),
             }
           : blogHighlightsConfig.featuredPosts,
+        flexibleSections: blogHighlightsConfig.flexibleSections?.map((section: any) => ({
+          ...section,
+          manualArticles: publishedBlogDocs<any>(section.manualArticles).map(stripBlog),
+        })),
       }
 
       return (

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
+import { PUBLISHED_BLOGS } from '@/utils/blogVisibility'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,8 +29,8 @@ export async function GET(request: Request) {
 
     const payload = await getPayload({ config })
 
-    // Build where clause
-    const whereConditions: any[] = []
+    // Build where clause (public endpoint: never return drafts)
+    const whereConditions: any[] = [PUBLISHED_BLOGS]
 
     // Text search on title or description
     if (searchQuery) {
@@ -93,7 +94,7 @@ export async function GET(request: Request) {
     }
 
     // Build final where clause
-    const where = whereConditions.length > 0 ? { and: whereConditions } : undefined
+    const where = { and: whereConditions }
 
     // Fetch blogs with relationships populated
     const result = await payload.find({
@@ -122,6 +123,7 @@ export async function GET(request: Request) {
     // Calculate available years from all blogs
     const allBlogsForYears = await payload.find({
       collection: 'blogs',
+      where: PUBLISHED_BLOGS,
       limit: 0, // We just need the dates
       select: {
         createdAt: true,
@@ -132,6 +134,7 @@ export async function GET(request: Request) {
     // Since we're selecting createdAt, iterate properly
     const allBlogsResult = await payload.find({
       collection: 'blogs',
+      where: PUBLISHED_BLOGS,
       limit: 1000,
     })
     allBlogsResult.docs.forEach((blog) => {

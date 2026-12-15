@@ -19,9 +19,9 @@ const getImageUrl = (media: string | Media | null | undefined): string => {
 }
 
 // Helper to get author name
-const getAuthorName = (author: string | User | null | undefined): string => {
-  if (!author) return 'Unknown Author'
-  if (typeof author === 'string') return 'Unknown Author'
+// Author is optional: returns null when there is none, so the card hides it.
+const getAuthorName = (author: string | User | null | undefined): string | null => {
+  if (!author || typeof author === 'string') return null
   return author.username || author.email?.split('@')[0] || 'Unknown Author'
 }
 
@@ -94,8 +94,12 @@ const FeaturedCard: React.FC<{ blog: Blog }> = ({ blog }) => {
         )}
 
         <div className="flex items-center gap-3 text-sm text-stone-500 mb-6">
-          <span className="font-medium text-[#1a2e2a]">{authorName}</span>
-          <span>·</span>
+          {authorName && (
+            <>
+              <span className="font-medium text-[#1a2e2a]">{authorName}</span>
+              <span>·</span>
+            </>
+          )}
           <time dateTime={(blog.publishedAt as string | undefined) || blog.createdAt}>{formattedDate}</time>
         </div>
 
@@ -184,8 +188,12 @@ const DefaultCard: React.FC<{ blog: Blog; lite?: boolean }> = ({ blog, lite = fa
           {/* Author and date - hidden in lite mode */}
           {!lite && (
             <div className="flex items-center gap-2 text-xs text-stone-500">
-              <span className="font-medium text-[#1a2e2a]">{authorName}</span>
-              <span>·</span>
+              {authorName && (
+                <>
+                  <span className="font-medium text-[#1a2e2a]">{authorName}</span>
+                  <span>·</span>
+                </>
+              )}
               <time dateTime={(blog.publishedAt as string | undefined) || blog.createdAt}>{formattedDate}</time>
             </div>
           )}
@@ -227,8 +235,12 @@ const StoryCard: React.FC<{ blog: Blog }> = ({ blog }) => {
         </h3>
 
         <div className="flex items-center gap-2 text-xs text-stone-500 mb-3">
-          <span className="font-medium text-[#1a2e2a]">{authorName}</span>
-          <span>·</span>
+          {authorName && (
+            <>
+              <span className="font-medium text-[#1a2e2a]">{authorName}</span>
+              <span>·</span>
+            </>
+          )}
           <time dateTime={(blog.publishedAt as string | undefined) || blog.createdAt}>{formattedDate}</time>
         </div>
 

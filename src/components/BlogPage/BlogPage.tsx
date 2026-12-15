@@ -7,6 +7,8 @@ import type { Blog, Page } from '@/payload-types'
 import Link from 'next/link'
 import { cachedFind, getCachedConstantLinks } from '@/utils/payload-cache'
 import { getConstantLinksMap } from '@/utils/linkResolver'
+import { blogPath, publishedBlogsWhere } from '@/utils/blogVisibility'
+import { findBlogBySlug, getPreviewUser } from '@/utils/blogPreview'
 import Footer from '@/components/Footer/Footer'
 
 type HeroBlock = Extract<Page['blocks'][number], { blockType: 'hero' }>
@@ -23,19 +25,10 @@ export default async function BlogPage({ slug, defaultType = 'article' }: BlogPa
     ? slug.split('/').slice(1).join('/') // Remove first segment (type prefix)
     : slug
 
-  // Fetch the blog by slug
+  // Fetch the blog by slug: published version for visitors, latest draft for admin previews.
   // Use depth 3 to ensure uploads in Lexical content are fully populated
-  const { docs } = await cachedFind<Blog>('blogs', {
-    where: {
-      slug: {
-        equals: actualSlug,
-      },
-    },
-    depth: 3,
-    limit: 1,
-  })
-
-  const blog = docs[0] as Blog | undefined
+  const previewUser = await getPreviewUser()
+  const blog = await findBlogBySlug(actualSlug, { depth: 3, previewUser })
 
   if (!blog) {
     notFound()
@@ -52,7 +45,7 @@ export default async function BlogPage({ slug, defaultType = 'article' }: BlogPa
       typeof rel === 'object' && rel !== null ? rel.id : rel
     )
     const { docs: relatedDocs } = await cachedFind<Blog>('blogs', {
-      where: {
+      where: publishedBlogsWhere({
         and: [
           {
             id: {
@@ -65,7 +58,7 @@ export default async function BlogPage({ slug, defaultType = 'article' }: BlogPa
             },
           },
         ],
-      },
+      }),
       depth: 1,
       limit: 10,
     })
@@ -76,7 +69,7 @@ export default async function BlogPage({ slug, defaultType = 'article' }: BlogPa
       typeof cat === 'object' && cat !== null ? cat.id : cat
     )
     const { docs: relatedDocs } = await cachedFind<Blog>('blogs', {
-      where: {
+      where: publishedBlogsWhere({
         and: [
           {
             id: {
@@ -94,7 +87,7 @@ export default async function BlogPage({ slug, defaultType = 'article' }: BlogPa
             },
           },
         ],
-      },
+      }),
       depth: 1,
       limit: 5,
     })
@@ -154,6 +147,20 @@ export default async function BlogPage({ slug, defaultType = 'article' }: BlogPa
 
   return (
     <div className="min-h-screen bg-gray-50">
+      {previewUser && (
+        <div className="fixed bottom-4 left-1/2 z-[1000] flex -translate-x-1/2 items-center gap-4 rounded-full bg-[#1a2e2a] px-5 py-2.5 text-sm text-white shadow-lg">
+          <span>
+            <strong>Preview</strong> · latest draft, not visible to the public until published
+          </span>
+          <a
+            href={`/api/blogs/exit-preview?path=${encodeURIComponent(blogPath(blog))}`}
+            className="font-semibold underline underline-offset-2 hover:opacity-80"
+          >
+            Exit preview
+          </a>
+        </div>
+      )}
+
       {/* Hero Section */}
       <HeroWrapper block={heroBlock as HeroBlock} />
 
