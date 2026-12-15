@@ -7,6 +7,16 @@ import { PUBLIC_POPULATE } from '@/utils/payload-cache'
 
 export const dynamic = 'force-dynamic'
 
+const MAX_LIMIT = 100
+
+const isObjectId = (value: string) => /^[a-f\d]{24}$/i.test(value)
+
+/** Parse an integer query param; missing or invalid values give `fallback`, others are clamped. */
+function clampInt(value: string | null, { fallback, min, max = Number.MAX_SAFE_INTEGER }: { fallback: number; min: number; max?: number }) {
+  const n = value === null || value.trim() === '' ? NaN : Number(value)
+  return Number.isInteger(n) ? Math.min(Math.max(n, min), max) : fallback
+}
+
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url)
@@ -19,12 +29,14 @@ export async function GET(request: Request) {
     const searchQuery = searchParams.get('search') || ''
     const categories = searchParams.get('categories')?.split(',').filter(Boolean) || []
     const types = searchParams.get('types')?.split(',').filter(Boolean) || []
-    const year = searchParams.get('year')
+    // Public input: ignore values that are not a 4-digit year (new Date(NaN) would throw)
+    const yearParam = searchParams.get('year')
+    const year = yearParam && /^\d{4}$/.test(yearParam) ? yearParam : null
     const authorId = searchParams.get('author')
 
-    // Pagination defaults
-    const limit = limitParam ? parseInt(limitParam, 10) : 12
-    const offset = offsetParam ? parseInt(offsetParam, 10) : 0
+    // Pagination: fall back to defaults for missing or invalid values, cap the page size
+    const limit = clampInt(limitParam, { fallback: 12, min: 1, max: MAX_LIMIT })
+    const offset = clampInt(offsetParam, { fallback: 0, min: 0 })
 
     // Calculate page from offset
     const page = Math.floor(offset / limit) + 1
@@ -44,11 +56,11 @@ export async function GET(request: Request) {
       })
     }
 
-    // Filter by categories (relationship field)
+    // Filter by categories (relationship field). Invalid IDs match nothing.
     if (categories.length > 0) {
       whereConditions.push({
         categories: {
-          in: categories,
+          in: categories.filter(isObjectId),
         },
       })
     }
@@ -86,11 +98,12 @@ export async function GET(request: Request) {
       })
     }
 
-    // Filter by author
+    // Filter by author. An invalid ID must match nothing: Payload would turn it into
+    // `null` and return the posts that have no author.
     if (authorId) {
       whereConditions.push({
         author: {
-          equals: authorId,
+          in: isObjectId(authorId) ? [authorId] : [],
         },
       })
     }
