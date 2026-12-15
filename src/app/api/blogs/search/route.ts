@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { PUBLISHED_BLOGS } from '@/utils/blogVisibility'
+import { getPublicBlogAuthors } from '@/utils/blogAuthors'
+import { PUBLIC_POPULATE } from '@/utils/payload-cache'
 
 export const dynamic = 'force-dynamic'
 
@@ -103,21 +105,18 @@ export async function GET(request: Request) {
       limit,
       page,
       depth: 2, // Populate relationships (author, categories, featuredImage)
+      populate: PUBLIC_POPULATE, // public response: no author emails, no linked drafts
       sort: 'publishedAt', // Oldest first
     })
 
     // Fetch filter options
-    const [categoriesResult, authorsResult] = await Promise.all([
+    const [categoriesResult, authors] = await Promise.all([
       payload.find({
         collection: 'blog-categories',
         limit: 1000,
         sort: 'name',
       }),
-      payload.find({
-        collection: 'users',
-        limit: 1000,
-        sort: 'email',
-      }),
+      getPublicBlogAuthors(),
     ])
 
     // Calculate available years from all blogs
@@ -148,11 +147,6 @@ export async function GET(request: Request) {
       id: c.id,
       name: c.name,
       slug: c.slug,
-    }))
-
-    const authors = authorsResult.docs.map((u) => ({
-      id: u.id,
-      email: u.email,
     }))
 
     return NextResponse.json({

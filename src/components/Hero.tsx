@@ -307,7 +307,7 @@ const resolveHeroContent = (block: HeroBlock, constantLinksMap?: ConstantLinksMa
     splitCustomHTML,
     blogAuthor: block.blogAuthor
       ? typeof block.blogAuthor === 'object' && block.blogAuthor !== null
-        ? (block.blogAuthor as any).username || (block.blogAuthor as any).email || (block.blogAuthor as any).name || 'Unknown Author'
+        ? (block.blogAuthor as any).username || 'Unknown Author'
         : block.blogAuthor
       : undefined,
     blogDate: block.blogDate,

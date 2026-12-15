@@ -4,14 +4,15 @@ import { useSearchParams, useRouter } from 'next/navigation'
 import BlogCard from '../BlogCard/BlogCard'
 import BlogSearchFilters, { type BlogFilters } from '../BlogSearchFilters/BlogSearchFilters'
 import Container from '../Container/Container'
-import type { Blog, BlogCategory, User } from '@/payload-types'
+import type { Blog, BlogCategory } from '@/payload-types'
+import type { PublicAuthor } from '@/utils/blogAuthors'
 
 interface BlogAllContentProps {
   initialBlogs: Blog[]
   initialTotalCount: number
   allCategories: BlogCategory[]
   displayedCategories?: BlogCategory[]
-  authors: User[]
+  authors: PublicAuthor[]
   years: number[]
   showTypeFilters?: boolean
 }

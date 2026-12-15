@@ -1,7 +1,8 @@
 import { cachedFind, getCachedBlogHighlights } from '@/utils/payload-cache'
 import { PUBLISHED_BLOGS } from '@/utils/blogVisibility'
+import { getPublicBlogAuthors } from '@/utils/blogAuthors'
 import BlogAllContent from '@/components/BlogAllContent/BlogAllContent'
-import type { Blog, BlogCategory, User, BlogHighlight as BlogHighlightsType } from '@/payload-types'
+import type { Blog, BlogCategory, BlogHighlight as BlogHighlightsType } from '@/payload-types'
 import DarkNavbar from '@/components/Navbar/DarkNavbar'
 import CTAFooter from '@/components/CTAFooter/CTAFooter'
 import Footer from '@/components/Footer/Footer'
@@ -45,11 +46,8 @@ export default async function AllContentPage() {
     sort: 'name',
   })
 
-  // Fetch all users (authors) for filters
-  const usersResult = await cachedFind('users', {
-    limit: 1000,
-    sort: 'email',
-  })
+  // Authors of published posts, for filters (username only)
+  const authors = await getPublicBlogAuthors()
 
   // Calculate available years
   const allBlogsResult = await cachedFind('blogs', {
@@ -77,7 +75,7 @@ export default async function AllContentPage() {
         initialTotalCount={initialBlogsResult.totalDocs}
         allCategories={categoriesResult.docs as BlogCategory[]}
         displayedCategories={displayedCategories}
-        authors={usersResult.docs as User[]}
+        authors={authors}
         years={years}
         showTypeFilters={true}
       />

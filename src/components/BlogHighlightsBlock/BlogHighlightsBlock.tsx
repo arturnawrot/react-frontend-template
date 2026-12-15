@@ -1,13 +1,14 @@
 'use client'
 import React, { useState, useEffect } from 'react'
 import BlogHighlights from '../BlogHighlights/BlogHighlights'
-import type { Blog, BlogCategory, User, BlogHighlight as BlogHighlightsType } from '@/payload-types'
+import type { Blog, BlogCategory, BlogHighlight as BlogHighlightsType } from '@/payload-types'
+import type { PublicAuthor } from '@/utils/blogAuthors'
 
 interface BlogHighlightsBlockProps {
   config: BlogHighlightsType
   initialBlogs: Blog[]
   allCategories: BlogCategory[]
-  authors: User[]
+  authors: PublicAuthor[]
   years: number[]
 }
 

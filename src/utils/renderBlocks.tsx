@@ -56,6 +56,7 @@ import {
   cachedFind,
 } from '@/utils/payload-cache'
 import { PUBLISHED_BLOGS, publishedBlogDocs } from '@/utils/blogVisibility'
+import { getPublicBlogAuthors } from '@/utils/blogAuthors'
 
 // Type for any block from a Page (also compatible with Container blocks)
 type PageBlock = Page['blocks'][number]
@@ -738,11 +739,11 @@ export async function renderBlock(
   if (block.blockType === 'blogHighlightsBlock') {
     try {
       // Fetch the BlogHighlights global config (cached) and initial data in parallel
-      const [blogHighlightsConfig, blogsResponse, categoriesResponse, authorsResponse, allBlogsForYears] = await Promise.all([
+      const [blogHighlightsConfig, blogsResponse, categoriesResponse, authors, allBlogsForYears] = await Promise.all([
         getCachedBlogHighlights(),
         cachedFind('blogs', { where: PUBLISHED_BLOGS, limit: 10, sort: '-publishedAt', depth: 1 }),
         cachedFind('blog-categories', { limit: 100, depth: 0 }),
-        cachedFind('users', { limit: 100, depth: 0, select: { firstName: true, lastName: true, email: true } }),
+        getPublicBlogAuthors(),
         cachedFind('blogs', { where: PUBLISHED_BLOGS, limit: 1000, depth: 0, select: { publishedAt: true, createdAt: true } }),
       ])
 
@@ -774,7 +775,7 @@ export async function renderBlock(
         description: blog.description || null,
         featuredImage: extractMediaUrl(blog.featuredImage),
         author: typeof blog.author === 'object' && blog.author
-          ? { username: blog.author.username, email: blog.author.email }
+          ? { id: blog.author.id, username: blog.author.username }
           : blog.author,
         categories: (blog.categories || []).map((cat: any) =>
           typeof cat === 'object' && cat ? { id: cat.id, name: cat.name, slug: cat.slug } : cat
@@ -805,7 +806,7 @@ export async function renderBlock(
             config={strippedConfig as any}
             initialBlogs={blogs.docs.map(stripBlog) as any}
             allCategories={categoriesResponse.docs as any}
-            authors={authorsResponse.docs as any}
+            authors={authors}
             years={years}
           />
         </Suspense>

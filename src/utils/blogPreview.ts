@@ -3,7 +3,7 @@ import { draftMode, headers } from 'next/headers'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import type { Blog, User } from '@/payload-types'
-import { cachedFind } from '@/utils/payload-cache'
+import { cachedFind, PUBLIC_POPULATE } from '@/utils/payload-cache'
 import { publishedBlogsWhere } from '@/utils/blogVisibility'
 
 /**
@@ -37,6 +37,7 @@ export async function findBlogBySlug(
       where: { slug: { equals: slug } },
       draft: true,
       depth,
+      populate: PUBLIC_POPULATE, // render the same data as the public page
       limit: 1,
       pagination: false,
       user: previewUser,

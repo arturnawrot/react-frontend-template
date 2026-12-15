@@ -5,13 +5,14 @@ import BlogCard from '../BlogCard/BlogCard'
 import BlogSearchFilters, { type BlogFilters } from '../BlogSearchFilters/BlogSearchFilters'
 import Container from '../Container/Container'
 import Arrow from '../Arrow/Arrow'
-import type { Blog, BlogCategory, User, BlogHighlight as BlogHighlightsType } from '@/payload-types'
+import type { Blog, BlogCategory, BlogHighlight as BlogHighlightsType } from '@/payload-types'
+import type { PublicAuthor } from '@/utils/blogAuthors'
 
 interface BlogHighlightsProps {
   config: BlogHighlightsType
   initialBlogs?: Blog[]
   allCategories?: BlogCategory[]
-  authors?: User[]
+  authors?: PublicAuthor[]
   years?: number[]
 }
 

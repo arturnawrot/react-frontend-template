@@ -5,8 +5,32 @@
  * Data is cached in-memory and revalidated on a configurable interval.
  */
 import { unstable_cache } from 'next/cache'
-import { getPayload, type GlobalSlug, type Where } from 'payload'
+import { getPayload, type GlobalSlug, type PopulateType, type Where } from 'payload'
 import config from '@/payload.config'
+
+/**
+ * Fields kept on related documents populated by public reads (Local API `populate`):
+ * - users are admin accounts, so a blog author carries its username and never its email;
+ * - a linked post (related articles, Featured Articles, Blog Highlights) carries what a
+ *   blog card shows plus `_status`, so the content of a linked draft or scheduled post
+ *   never reaches a page, and callers can drop such posts with withoutDraftBlogs().
+ * Pass it to every Local API read whose result is rendered publicly or returned by a public API.
+ */
+export const PUBLIC_POPULATE = {
+  users: { username: true },
+  blogs: {
+    _status: true,
+    type: true,
+    title: true,
+    slug: true,
+    description: true,
+    featuredImage: true,
+    author: true,
+    categories: true,
+    publishedAt: true,
+    createdAt: true,
+  },
+} satisfies PopulateType
 
 // ─── Build-time guard ────────────────────────────────────────────────────────
 // During Docker builds there is no MongoDB. Return empty data so prerender
@@ -38,7 +62,7 @@ function cachedGlobal<T = any>(
   return unstable_cache(
     async (): Promise<T> => {
       const payload = await getPayload({ config })
-      return payload.findGlobal({ slug, ...(depth !== undefined && { depth }) }) as Promise<T>
+      return payload.findGlobal({ slug, populate: PUBLIC_POPULATE, ...(depth !== undefined && { depth }) }) as Promise<T>
     },
     [slug],
     { revalidate }
@@ -71,6 +95,7 @@ export async function cachedFind<T = any>(
       const payload = await getPayload({ config })
       return payload.find({
         collection: collection as any,
+        populate: PUBLIC_POPULATE,
         ...(where && { where }),
         ...(depth !== undefined && { depth }),
         ...(limit !== undefined && { limit }),

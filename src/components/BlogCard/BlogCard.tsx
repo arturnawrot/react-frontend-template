@@ -22,7 +22,7 @@ const getImageUrl = (media: string | Media | null | undefined): string => {
 // Author is optional: returns null when there is none, so the card hides it.
 const getAuthorName = (author: string | User | null | undefined): string | null => {
   if (!author || typeof author === 'string') return null
-  return author.username || author.email?.split('@')[0] || 'Unknown Author'
+  return author.username || null
 }
 
 // Helper to get category names

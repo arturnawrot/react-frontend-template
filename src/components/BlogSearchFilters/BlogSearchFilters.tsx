@@ -2,7 +2,8 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { Search, ChevronDown, X } from 'lucide-react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import type { BlogCategory, User } from '@/payload-types'
+import type { BlogCategory } from '@/payload-types'
+import type { PublicAuthor } from '@/utils/blogAuthors'
 
 export interface BlogFilters {
   search: string
@@ -18,7 +19,7 @@ export interface BlogSearchFiltersProps {
   // All categories for dropdown
   allCategories?: BlogCategory[]
   // Authors for dropdown
-  authors?: User[]
+  authors?: PublicAuthor[]
   // Available years
   years?: number[]
   // Show type filter buttons
@@ -265,7 +266,7 @@ export default function BlogSearchFilters({
                       <option value="">All Authors</option>
                       {authors.map((author) => (
                         <option key={author.id} value={author.id}>
-                          {author.username || author.email?.split('@')[0] || author.email || 'Unknown'}
+                          {author.username || 'Unknown'}
                         </option>
                       ))}
                     </select>
@@ -386,7 +387,7 @@ export default function BlogSearchFilters({
           )}
           {filters.author && (
             <span className="inline-flex items-center gap-1 px-3 py-1 bg-stone-100 text-stone-700 text-xs rounded-full">
-              Author: {authors.find((a) => a.id === filters.author)?.username || authors.find((a) => a.id === filters.author)?.email?.split('@')[0] || 'Unknown'}
+              Author: {authors.find((a) => a.id === filters.author)?.username || 'Unknown'}
               <button
                 onClick={() => handleFilterChange({ ...filters, author: null })}
                 className="hover:text-stone-900"
