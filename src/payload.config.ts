@@ -67,6 +67,11 @@ export default buildConfig({
   collections: [Users, Media, Pages, PageSEO, CSSStyles, CustomHTML, Agents, Roles, Specialties, ServingLocations, BlogCategories, Blogs, Jobs, JobApplications, StaticFiles],
   globals: [Navbar, Footer, SiteSettings, SiteLock, ScriptInjection, SEOSettings, FeaturedPropertiesSets, FeaturedAgentsSets, AgentIconsSets, FeaturedArticles, ProvenTrackRecordSets, TestimonialsSets, FAQSets, FAQFullPage, AgentCategories, BlogHighlights, AvailableJobSets, OfficeLocationSets, ConstantLinks],
   editor: lexicalEditor(),
+  // Not used by the site, and the schema cannot be built: the recursive Container block
+  // (src/blocks/Container.ts) produces several GraphQL types named "Container".
+  graphQL: {
+    disable: true,
+  },
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
