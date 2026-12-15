@@ -2,20 +2,27 @@ import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'
 import { buildoutApi } from '@/utils/buildout-api'
 import { POST } from '@/app/api/buildout/clear-cache/route'
 
+// clearCache() also purges Next.js route caches. revalidatePath/revalidateTag need a
+// Next.js request context, which does not exist here, so stub them.
+vi.mock('next/cache', () => ({
+  revalidatePath: vi.fn(),
+  revalidateTag: vi.fn(),
+}))
+
 // Store original fetch
 const originalFetch = global.fetch
 
 describe('Buildout Cache Clearing', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     // Clear cache before each test
-    buildoutApi.clearCache()
+    await buildoutApi.clearCache()
   })
 
-  afterEach(() => {
+  afterEach(async () => {
     // Restore original fetch
     global.fetch = originalFetch
     // Clear cache after each test
-    buildoutApi.clearCache()
+    await buildoutApi.clearCache()
   })
 
   describe('API Route', () => {
@@ -65,10 +72,8 @@ describe('Buildout Cache Clearing', () => {
   })
 
   describe('Cache Functionality', () => {
-    it('should clear cache without throwing', () => {
-      expect(() => {
-        buildoutApi.clearCache()
-      }).not.toThrow()
+    it('should clear cache without throwing', async () => {
+      await expect(buildoutApi.clearCache()).resolves.toBeUndefined()
     })
 
     it('should clear cache and force fresh API calls', async () => {
@@ -101,7 +106,7 @@ describe('Buildout Cache Clearing', () => {
         expect(fetchCallCount).toBe(1) // Still 1, cache hit
 
         // Clear cache
-        buildoutApi.clearCache()
+        await buildoutApi.clearCache()
 
         // Third call - should hit API again after cache clear
         await buildoutApi.getBrokerByEmail('test@example.com')
@@ -112,12 +117,10 @@ describe('Buildout Cache Clearing', () => {
       }
     })
 
-    it('should clear cache multiple times without issues', () => {
-      expect(() => {
-        buildoutApi.clearCache()
-        buildoutApi.clearCache()
-        buildoutApi.clearCache()
-      }).not.toThrow()
+    it('should clear cache multiple times without issues', async () => {
+      await buildoutApi.clearCache()
+      await buildoutApi.clearCache()
+      await expect(buildoutApi.clearCache()).resolves.toBeUndefined()
     })
   })
 })
